@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>今日現實導向資訊</title>
+
+<style>
+
+body {
+    font-family: Arial, sans-serif;
+    background: #eef5fa;
+    text-align: center;
+    margin: 0;
+    padding: 20px;
+    color: #243746;
+}
+
+h1 {
+    font-size: 40px;
+    color: #174b75;
+}
+
+.container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+    max-width: 1100px;
+    margin: auto;
+}
+
+.card {
+    background: white;
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 4px 12px #00000015;
+}
+
+.card h2 {
+    font-size: 28px;
+}
+
+.big {
+    font-size: 38px;
+    font-weight: bold;
+    color: #1769aa;
+}
+
+.info {
+    font-size: 26px;
+}
+
+footer {
+    margin-top: 30px;
+    color: #526575;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>🌞 今日現實導向資訊</h1>
+
+<div class="container">
+
+<div class="card">
+<h2>📅 今日日期</h2>
+<div id="date" class="big"></div>
+<div id="weekday" class="info"></div>
+</div>
+
+<div class="card">
+<h2>🕒 現在時間</h2>
+<div id="clock" class="big"></div>
+<p>香港時間</p>
+</div>
+
+<div class="card">
+<h2>🌤️ 今日天氣</h2>
+<div id="weather" class="big">載入中...</div>
+<div id="temperature" class="info"></div>
+<p id="weatherUpdate"></p>
+</div>
+
+<div class="card">
+<h2>🎉 即將到來的節日</h2>
+<div id="festival" class="big"></div>
+<div id="countdown" class="info"></div>
+</div>
+
+</div>
+
+<footer>
+<p>Reality Orientation Dashboard</p>
+<p>天氣資料：Open-Meteo</p>
+</footer>
+
+<script>
+
+const timezone = "Asia/Hong_Kong";
+
+function hongKongDateParts() {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: timezone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).formatToParts(new Date());
+
+    const get = type => Number(
+        parts.find(p => p.type === type).value
+    );
+
+    return {
+        year: get("year"),
+        month: get("month"),
+        day: get("day")
+    };
+}
+
+function updateClock() {
+
+    const now = new Date();
+
+    document.getElementById("date").innerText =
+        new Intl.DateTimeFormat("zh-HK", {
+            timeZone: timezone,
+            year: "numeric",
+            month: "long",
+            day: "numeric"
+        }).format(now);
+
+    document.getElementById("weekday").innerText =
+        new Intl.DateTimeFormat("zh-HK", {
+            timeZone: timezone,
+            weekday: "long"
+        }).format(now);
+
+    document.getElementById("clock").innerText =
+        new Intl.DateTimeFormat("en-GB", {
+            timeZone: timezone,
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: false
+        }).format(now);
+
+    updateFestival();
+}
+
+setInterval(updateClock, 1000);
+updateClock();
+
+async function getWeather() {
+
+    const url =
+    "https://api.open-meteo.com/v1/forecast" +
+    "?latitude=22.32&longitude=114.17" +
+    "&current=temperature_2m,weather_code" +
+    "&timezone=Asia%2FHong_Kong";
+
+    try {
+
+        const response = await fetch(url);
+
+        if (!response.ok) {
+            throw new Error("Weather unavailable");
+        }
+
+        const data = await response.json();
+
+        const temp = data.current.temperature_2m;
+        const code = data.current.weather_code;
+
+        let description = "天氣資料";
+
+        if (code === 0) description = "☀️ 晴天";
+        else if (code <= 3) description = "⛅ 多雲";
+        else if (code <= 48) description = "🌫️ 有霧";
+        else if (code <= 67) description = "🌧️ 有雨";
+        else if (code <= 77) description = "❄️ 下雪";
+        else if (code <= 82) description = "🌧️ 陣雨";
+        else if (code <= 86) description = "❄️ 陣雪";
+        else if (code >= 95) description = "⛈️ 雷暴";
+
+        document.getElementById("weather").innerText =
+            description;
+
+        document.getElementById("temperature").innerText =
+            temp + "°C";
+
+        document.getElementById("weatherUpdate").innerText =
+            "資料時間：" + data.current.time.replace("T", " ");
+
+    } catch (error) {
+
+        document.getElementById("weather").innerText =
+            "暫時無法取得天氣";
+
+        document.getElementById("temperature").innerText = "";
+        document.getElementById("weatherUpdate").innerText =
+            "請檢查網絡連線";
+    }
+}
+
+getWeather();
+setInterval(getWeather, 30 * 60 * 1000);
+
+// 節日資料，可按年份增加或修改
+const festivals = [
+    {date:"2026-12-25",name:"🎄 聖誕節"},
+    {date:"2027-01-01",name:"🎉 元旦"},
+    {date:"2027-02-06",name:"🧧 農曆新年"},
+    {date:"2027-04-05",name:"🌿 清明節"},
+    {date:"2027-05-01",name:"👷 勞動節"},
+    {date:"2027-06-09",name:"🐉 端午節"},
+    {date:"2027-09-15",name:"🥮 中秋節"},
+    {date:"2027-10-08",name:"🏔️ 重陽節"},
+    {date:"2027-12-25",name:"🎄 聖誕節"}
+];
+
+function updateFestival() {
+
+    const {year, month, day} = hongKongDateParts();
+
+    const today = Date.UTC(year, month - 1, day);
+
+    const upcoming = festivals
+        .map(f => ({
+            ...f,
+            timestamp: Date.parse(f.date + "T00:00:00Z")
+        }))
+        .filter(f => f.timestamp >= today)
+        .sort((a,b) => a.timestamp - b.timestamp);
+
+    if (upcoming.length === 0) {
+        document.getElementById("festival").innerText =
+            "節日資料待更新";
+        document.getElementById("countdown").innerText = "";
+        return;
+    }
+
+    const next = upcoming[0];
+
+    const days = Math.round(
+        (next.timestamp - today) / 86400000
+    );
+
+    document.getElementById("festival").innerText =
+        next.name;
+
+    document.getElementById("countdown").innerText =
+        days === 0
+        ? "就是今天！"
+        : "還有 " + days + " 天";
+}
+
+</script>
+
+</body>
+</html>
